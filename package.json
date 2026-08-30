@@ -1,0 +1,18 @@
+{
+  "name": "faceit-wins-challenge-overlay",
+  "version": "1.0.0",
+  "private": true,
+  "description": "OBS overlay showing progress of a \"get N wins\" FACEIT challenge",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "start:public": "node server.js --expose",
+    "dev": "node --watch server.js",
+    "check": "node --check server.js && node --check config.js && node --check src/faceit.js && node --check src/challenge.js && node --check src/demo.js && node --check src/auth.js && node --check src/store.js && node --check src/tunnel.js"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "license": "MIT"
+}

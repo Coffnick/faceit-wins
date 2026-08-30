@@ -1,0 +1,13 @@
+node_modules/
+npm-debug.log*
+
+# Локальные настройки с реальным API-ключом — не должны попадать в git
+config.local.js
+.env
+.env.local
+data/
+bin/
+
+.DS_Store
+*.log
+agent-tools/

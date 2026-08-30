@@ -1,0 +1,395 @@
+:root {
+  --accent: #ff5500;
+  --loss: #ff2d55;
+  --u: 1; /* 1 = дизайн 520×160; дальше считается из окна OBS */
+  --ink: #ffffff;
+  --ink-dim: rgba(255, 255, 255, 0.55);
+  --panel: rgba(9, 10, 14, 0.78);
+  --stroke: rgba(255, 255, 255, 0.1);
+  --font: "Inter", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0 !important; /* OBS в Custom CSS пишет margin: 0 auto — из-за этого виджет уезжал в угол */
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+  font-family: var(--font);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: geometricPrecision;
+}
+
+body {
+  display: block;
+}
+
+.browser-note {
+  display: none;
+}
+
+/* Обычная вкладка браузера: не растягивать виджет на весь монитор. */
+html.browser-tab,
+html.browser-tab body {
+  width: 100%;
+  height: auto;
+  min-height: 100%;
+  overflow: auto;
+  background: #08090c;
+}
+
+html.browser-tab body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 32px 16px 40px;
+}
+
+html.browser-tab .widget {
+  width: min(960px, 100%);
+  height: 280px;
+  flex: none;
+}
+
+html.browser-tab .browser-note {
+  display: block;
+  margin: 0;
+  max-width: 960px;
+  color: rgba(255, 255, 255, 0.45);
+  font: 13px/1.4 "Segoe UI", system-ui, sans-serif;
+  text-align: center;
+}
+
+html.browser-tab .browser-note b {
+  color: #ffd9c2;
+  font-weight: 650;
+}
+
+/* Карточка = весь Browser Source. Шрифты считаются в реальных px (--u),
+   без transform: scale — его OBS мылит, когда растягивает источник. */
+.widget {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  align-content: stretch;
+  gap: calc(8px * var(--u));
+  width: 100%;
+  height: 100%;
+  padding: calc(12px * var(--u)) calc(16px * var(--u)) calc(14px * var(--u));
+  border: 1px solid var(--stroke);
+  border-radius: calc(14px * var(--u));
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 55%),
+    var(--panel);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.widget__glow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(90% 120% at 0% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 58%);
+  opacity: 0.9;
+}
+
+.widget > *:not(.widget__glow) {
+  position: relative;
+  min-width: 0;
+}
+
+/* --- Шапка ---------------------------------------------------------------- */
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: calc(7px * var(--u));
+  min-height: calc(14px * var(--u));
+  font-size: calc(11px * var(--u));
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  line-height: 1;
+}
+
+.head__spacer {
+  flex: 1;
+}
+
+.head__dot {
+  width: calc(7px * var(--u));
+  height: calc(7px * var(--u));
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 calc(8px * var(--u)) var(--accent);
+}
+
+.head__title {
+  color: var(--ink);
+  letter-spacing: 0.16em;
+}
+
+.head__elo {
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.head__elo b {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.delta {
+  margin-left: calc(4px * var(--u));
+  font-weight: 700;
+}
+
+.delta--up {
+  color: #4ade80;
+}
+
+.delta--down {
+  color: var(--loss);
+}
+
+/* --- Счётчик и статистика ------------------------------------------------- */
+
+.main {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(18px * var(--u));
+  min-height: 0;
+}
+
+.counter {
+  display: flex;
+  align-items: baseline;
+  gap: calc(2px * var(--u));
+  font-variant-numeric: tabular-nums;
+  line-height: 0.88;
+}
+
+.counter__wins {
+  font-size: calc(48px * var(--u));
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.counter__slash,
+.counter__goal {
+  font-size: calc(22px * var(--u));
+  font-weight: 700;
+  color: var(--ink-dim);
+}
+
+.counter__slash {
+  margin: 0 calc(2px * var(--u));
+}
+
+.stats {
+  display: grid;
+  gap: calc(5px * var(--u));
+  padding-bottom: calc(3px * var(--u));
+  min-width: 0;
+}
+
+.stats__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(6px * var(--u));
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(3px * var(--u));
+  padding: calc(3px * var(--u)) calc(8px * var(--u));
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: calc(11px * var(--u));
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--ink-dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.chip b {
+  font-size: calc(13px * var(--u));
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.chip--win b {
+  color: color-mix(in srgb, var(--accent) 70%, #ffffff);
+}
+
+.chip--loss b {
+  color: color-mix(in srgb, var(--loss) 75%, #ffffff);
+}
+
+.chip--rate {
+  background: transparent;
+  padding-left: calc(2px * var(--u));
+}
+
+.stats__note {
+  font-size: calc(11px * var(--u));
+  letter-spacing: 0.03em;
+  color: rgba(255, 255, 255, 0.42);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- Пипсы ---------------------------------------------------------------- */
+
+.pips {
+  display: flex;
+  gap: calc(4px * var(--u));
+  width: 100%;
+}
+
+.pip {
+  flex: 1 1 0;
+  height: calc(8px * var(--u));
+  min-width: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  transition: background 280ms ease, box-shadow 280ms ease;
+}
+
+.pip--filled {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 82%, #ffffff), var(--accent));
+  box-shadow: 0 0 calc(8px * var(--u)) color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.pip--fresh {
+  animation: pip-in 420ms ease-out;
+}
+
+@keyframes pip-in {
+  from {
+    opacity: 0.2;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* --- Серия последних матчей ---------------------------------------------- */
+
+.series {
+  display: flex;
+  align-items: center;
+  gap: calc(4px * var(--u));
+  font-size: calc(10px * var(--u));
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.35);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.series__label {
+  margin-right: calc(2px * var(--u));
+  text-transform: uppercase;
+  flex: none;
+}
+
+.series__item {
+  display: grid;
+  place-items: center;
+  width: calc(15px * var(--u));
+  height: calc(15px * var(--u));
+  border-radius: calc(4px * var(--u));
+  font-size: calc(9px * var(--u));
+  font-weight: 800;
+  letter-spacing: 0;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.7);
+  flex: none;
+}
+
+.series__item--win {
+  background: color-mix(in srgb, var(--accent) 78%, transparent);
+  color: #0b0b0d;
+}
+
+.series__item--loss {
+  background: color-mix(in srgb, var(--loss) 70%, transparent);
+  color: #ffffff;
+}
+
+/* --- Состояния ------------------------------------------------------------ */
+
+.widget[data-state="loading"] .counter,
+.widget[data-state="loading"] .stats__row {
+  opacity: 0.35;
+}
+
+.widget[data-state="error"] .head__dot {
+  background: var(--loss);
+  box-shadow: 0 0 calc(8px * var(--u)) var(--loss);
+  animation: blink 1.6s ease-in-out infinite;
+}
+
+.widget[data-state="stale"] .head__dot {
+  background: #f5a524;
+  box-shadow: 0 0 calc(8px * var(--u)) #f5a524;
+}
+
+.widget[data-state="error"] .stats__note {
+  color: color-mix(in srgb, var(--loss) 70%, #ffffff);
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.widget[data-done="true"] {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.widget[data-done="true"] .counter__wins {
+  color: color-mix(in srgb, var(--accent) 25%, #ffffff);
+}
+
+.widget[data-compact="true"] {
+  gap: calc(6px * var(--u));
+  padding: calc(10px * var(--u)) calc(14px * var(--u)) calc(12px * var(--u));
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.widget[data-compact="true"] .counter__wins {
+  font-size: calc(36px * var(--u));
+}
+
+.widget[data-compact="true"] .stats__note,
+.widget[data-compact="true"] .series {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+    <title>FACEIT Wins Challenge — overlay</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/overlay.css" />
+    <script>
+      /* Сразу под размер Browser Source, до CSS-анимаций — иначе один кадр «маркой» в углу. */
+      (function fitBoot() {
+        var obs = Boolean(window.obsstudio);
+        var frame = window !== window.top;
+        var tab = !obs && !frame && innerHeight > 420;
+        if (tab) document.documentElement.classList.add('browser-tab');
+        var boxW = tab ? Math.min(innerWidth - 32, 960) : innerWidth;
+        var boxH = tab ? 280 : innerHeight;
+        var u = Math.min(boxW / 520, boxH / 160) || 1;
+        document.documentElement.style.setProperty('--u', String(u));
+      })();
+    </script>
+  </head>
+  <body>
+    <p class="browser-note" id="browserNote" hidden>
+      Виджет для OBS · в источнике поставь <b>960×280</b>, не растягивай красной рамкой
+    </p>
+    <div class="widget" id="widget" data-state="loading">
+      <div class="widget__glow" aria-hidden="true"></div>
+
+      <header class="head">
+        <span class="head__dot" id="dot" title=""></span>
+        <span class="head__title" id="title">CHALLENGE</span>
+        <span class="head__goal" id="goalLabel"></span>
+        <span class="head__spacer"></span>
+        <span class="head__elo" id="elo" hidden></span>
+      </header>
+
+      <div class="main">
+        <div class="counter">
+          <span class="counter__wins" id="wins">0</span>
+          <span class="counter__slash">/</span>
+          <span class="counter__goal" id="goal">0</span>
+        </div>
+
+        <div class="stats">
+          <div class="stats__row">
+            <span class="chip chip--win"><b id="winCount">0</b>W</span>
+            <span class="chip chip--loss"><b id="lossCount">0</b>L</span>
+            <span class="chip chip--rate" id="winrate">—</span>
+          </div>
+          <div class="stats__note" id="note">подключаюсь…</div>
+        </div>
+      </div>
+
+      <div class="pips" id="pips" role="img" aria-label="прогресс испытания"></div>
+
+      <div class="series" id="series" hidden></div>
+    </div>
+
+    <script src="/overlay.js"></script>
+  </body>
+</html>
