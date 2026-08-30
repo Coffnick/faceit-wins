@@ -79,16 +79,16 @@
         </div>
         <p class="hint" id="tunnelStatus" hidden></p>
         <p class="hint" id="obsHint">
-          Стример копирует URL в OBS. Оверлей сам чередует win/loss и стату FACEIT
-          каждые 15 сек. В OBS: <b>960×280</b>. Выключить: <code>?rotate=0</code>.
+          Стример копирует URL в OBS. Плашка как у FACEITSync: ник, ELO,
+          W/L за стрим и цель по победам. В OBS: <b>540×168</b>.
         </p>
       </section>
 
       <section class="card">
         <div class="card__head"><h2>Внешний вид</h2></div>
         <p class="hint hint--tight">
-          Настройки живут в URL, поэтому менять их можно без перезапуска сервера — просто обнови
-          ссылку в Browser Source. <b>Размер</b> задаётся шириной/высотой источника в OBS, не слайдером.
+          Настройки живут в URL — обнови ссылку в Browser Source после правок.
+          Размер задаётся источником в OBS: <b>540×168</b>. Не растягивай красной рамкой.
         </p>
         <div class="controls">
           <label class="control">
@@ -100,24 +100,20 @@
             <input type="color" id="loss" value="#ff2d55" />
           </label>
           <label class="control control--wide">
-            <span>Плотность текста <b id="scaleValue">1.0</b></span>
+            <span>Размер текста <b id="scaleValue">1.0</b></span>
             <input type="range" id="scale" min="0.6" max="2" step="0.05" value="1" />
           </label>
-          <label class="control control--check">
-            <input type="checkbox" id="compact" />
-            <span>Компактный вид</span>
+          <label class="control control--wide">
+            <span>Непрозрачность фона <b id="alphaVal">90%</b></span>
+            <input type="range" id="alpha" min="0" max="100" step="1" value="90" />
           </label>
           <label class="control control--check">
             <input type="checkbox" id="showElo" checked />
             <span>Показывать эло</span>
           </label>
           <label class="control control--check">
-            <input type="checkbox" id="showSeries" checked />
-            <span>Серия W/L</span>
-          </label>
-          <label class="control control--check">
-            <input type="checkbox" id="rotate" checked />
-            <span>Кадры каждые 15 сек</span>
+            <input type="checkbox" id="showGoal" checked />
+            <span>Показывать цель побед</span>
           </label>
           <label class="control control--wide">
             <span>Заголовок</span>

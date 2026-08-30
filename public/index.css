@@ -180,8 +180,8 @@ a {
 
 .stage iframe {
   width: 100%;
-  max-width: 960px;
-  height: 280px;
+  max-width: 540px;
+  height: 180px;
   border: 0;
   background: transparent;
 }
@@ -460,6 +460,6 @@ a {
   }
 
   .stage iframe {
-    height: 180px;
+    height: 150px;
   }
 }

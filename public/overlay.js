@@ -1,9 +1,7 @@
 'use strict';
 
-// Оверлей ничего не знает про API-ключ: он только слушает локальный сервер.
-// Внешний вид можно править прямо в URL Browser Source, без перезапуска сервера:
-//   /overlay.html?scale=1.2&accent=%2300e5ff&title=DAILY%20GRIND&compact=1&elo=0&rotate=15
-//   rotate=0 — только кадр испытания; по умолчанию 15 сек чередуется со статой FACEIT.
+// Плашка в духе FACEITSync: ник, ELO, W/L за окно стрима, цель по победам.
+//   /overlay.html?u=ник&goal=0&elo=0&scale=1.1&alpha=90
 
 const params = new URLSearchParams(location.search);
 const deskSlug = params.get('u') || params.get('slug') || '';
@@ -16,43 +14,34 @@ function apiUrl(path) {
 
 const el = {
   widget: document.getElementById('widget'),
-  dot: document.getElementById('dot'),
-  title: document.getElementById('title'),
-  goalLabel: document.getElementById('goalLabel'),
-  elo: document.getElementById('elo'),
-  wins: document.getElementById('wins'),
-  goal: document.getElementById('goal'),
-  winCount: document.getElementById('winCount'),
-  lossCount: document.getElementById('lossCount'),
-  winrate: document.getElementById('winrate'),
-  note: document.getElementById('note'),
-  pips: document.getElementById('pips'),
-  series: document.getElementById('series'),
+  winPill: document.getElementById('winPill'),
+  lossPill: document.getElementById('lossPill'),
+  flag: document.getElementById('flag'),
+  lvl: document.getElementById('lvl'),
+  nick: document.getElementById('nick'),
+  seal: document.getElementById('seal'),
+  eloNum: document.getElementById('eloNum'),
+  eloToday: document.getElementById('eloToday'),
+  sheet: document.getElementById('sheet'),
   browserNote: document.getElementById('browserNote'),
-  careerGrid: document.getElementById('careerGrid'),
-  careerNick: document.getElementById('careerNick'),
-  careerElo: document.getElementById('careerElo'),
-  pager: document.getElementById('pager'),
-  tick: document.getElementById('tick'),
 };
 
-let previousWins = null;
 let lastPayloadAt = 0;
 let userScale = 1;
-
-const BASE_W = 520;
-const BASE_H = 160;
-const CAREER_FIELDS = [
-  { key: 'kd', label: 'K/D', digits: 2 },
-  { key: 'winrate', label: 'WR', suffix: '%' },
-  { key: 'adr', label: 'ADR' },
-  { key: 'hs', label: 'HS', suffix: '%' },
-  { key: 'matches', label: 'матчи' },
-];
-
-const rotateSec = params.has('rotate') ? Number(params.get('rotate')) : 15;
-const rotateMs = Number.isFinite(rotateSec) && rotateSec > 0 ? rotateSec * 1000 : 0;
-let rotateTimer = null;
+const BASE_W = 540;
+const BASE_H = 168;
+const LEVEL_COLOR = {
+  1: '#dedede',
+  2: '#1ce400',
+  3: '#1ce400',
+  4: '#ffc800',
+  5: '#ffc800',
+  6: '#ffc800',
+  7: '#ffc800',
+  8: '#ff6309',
+  9: '#ff6309',
+  10: '#fe1f00',
+};
 
 function overrideFlag(name, fallback) {
   if (!params.has(name)) return fallback;
@@ -63,38 +52,63 @@ function inBrowserTab() {
   return document.documentElement.classList.contains('browser-tab');
 }
 
-/** Шрифты в реальных пикселях окна OBS, без transform: scale — иначе мыло. */
 function fitToSource() {
   const tab = inBrowserTab();
   const width = tab
-    ? el.widget?.clientWidth || Math.min(window.innerWidth - 32, 960)
+    ? el.widget?.clientWidth || Math.min(window.innerWidth - 32, 540)
     : document.documentElement.clientWidth || window.innerWidth || BASE_W;
   const height = tab
-    ? el.widget?.clientHeight || 280
+    ? Math.max(el.widget?.clientHeight || BASE_H, BASE_H)
     : document.documentElement.clientHeight || window.innerHeight || BASE_H;
   const unit = Math.min(width / BASE_W, height / BASE_H) * userScale;
-  document.documentElement.style.setProperty('--u', String(Math.max(0.35, unit)));
-
+  document.documentElement.style.setProperty('--u', String(Math.max(0.45, Math.min(2.2, unit))));
   if (el.browserNote) el.browserNote.hidden = !tab;
-
-  if (!params.has('compact') && el.widget) {
-    el.widget.dataset.compact = String(height < 132 || width < 340);
-  }
 }
 
 function applyTheme(theme) {
   const accent = params.get('accent') || theme.accent;
   const loss = params.get('loss') || theme.loss;
   userScale = Number(params.get('scale')) || Number(theme.scale) || 1;
-
-  document.documentElement.style.setProperty('--accent', accent);
-  document.documentElement.style.setProperty('--loss', loss);
+  const alphaRaw = params.has('alpha') ? Number(params.get('alpha')) : 90;
+  const alpha = Number.isFinite(alphaRaw) ? Math.min(100, Math.max(0, alphaRaw)) / 100 : 0.9;
+  if (accent) document.documentElement.style.setProperty('--accent', accent);
+  if (loss) document.documentElement.style.setProperty('--loss-deep', loss);
+  document.documentElement.style.setProperty('--panel-a', String(alpha));
   fitToSource();
+}
 
-  if (params.has('compact')) {
-    el.widget.dataset.compact = String(overrideFlag('compact', false));
-  }
-  el.title.textContent = params.get('title') ?? theme.title ?? 'CHALLENGE';
+function flagEmoji(country) {
+  const code = String(country || '').trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(code)) return '';
+  return String.fromCodePoint(...[...code].map((ch) => 127397 + ch.charCodeAt(0)));
+}
+
+function formatElo(value) {
+  if (value == null) return '—';
+  return String(Math.round(Number(value))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+function sealSvg(level) {
+  const n = Math.max(1, Math.min(10, Math.round(Number(level) || 1)));
+  const c = LEVEL_COLOR[n] || LEVEL_COLOR[1];
+  return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="32" cy="32" r="30" fill="#101214" stroke="${c}" stroke-width="2.4"/>
+    <path d="M14 40c2-10 8-18 18-22 10 4 16 12 18 22" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+    <path d="M18 44c3-8 7-13 14-16 7 3 11 8 14 16" fill="none" stroke="${c}" stroke-width="1.6" opacity="0.55"/>
+    <text x="32" y="38" text-anchor="middle" fill="${c}" font-size="18" font-weight="800"
+      font-family="Segoe UI, Inter, sans-serif">${n}</text>
+  </svg>`;
+}
+
+function renderSheet(progress, showGoal) {
+  const cells = [];
+  if (showGoal) cells.push({ label: 'GOAL', value: `${progress.wins}/${progress.goal}` });
+  cells.push({ label: 'WINS', value: String(progress.wins) });
+  cells.push({ label: 'LOSS', value: String(progress.losses) });
+  if (progress.winrate != null) cells.push({ label: 'WR', value: `${progress.winrate}%` });
+  el.sheet.innerHTML = cells
+    .map((cell) => `<div class="cell"><span>${cell.label}</span><b>${cell.value}</b></div>`)
+    .join('');
 }
 
 function render(payload) {
@@ -103,206 +117,48 @@ function render(payload) {
 
   const progress = payload.progress;
   const showElo = overrideFlag('elo', payload.theme?.showElo !== false);
-  const showSeries = overrideFlag('series', payload.theme?.showLossPips !== false);
+  const showGoal = overrideFlag('goal', true);
+  el.widget.dataset.elo = String(showElo);
+  el.widget.dataset.goal = String(showGoal);
 
   if (!progress) {
     el.widget.dataset.state = payload.status === 'error' ? 'error' : 'loading';
-    el.note.textContent = payload.error ? shorten(payload.error.message) : 'подключаюсь…';
+    el.nick.textContent = payload.error ? shorten(payload.error.message) : 'подключаюсь…';
+    el.seal.innerHTML = sealSvg(1);
+    el.sheet.innerHTML = '';
     return;
   }
 
   el.widget.dataset.state = payload.status === 'error' ? 'stale' : 'ok';
-  el.widget.dataset.done = String(progress.completed);
-  el.dot.title = payload.error ? `${payload.error.message}` : '';
-
-  el.wins.textContent = String(progress.wins);
-  el.goal.textContent = String(progress.goal);
-  el.goalLabel.textContent = progress.completed
-    ? '· выполнено'
-    : `· осталось ${progress.remaining}`;
-  el.winCount.textContent = String(progress.wins);
-  el.lossCount.textContent = String(progress.losses);
-  el.winrate.textContent = progress.winrate === null ? 'нет матчей' : `${progress.winrate}% WR`;
-
-  renderElo(progress, showElo);
-  renderPips(progress);
-  renderSeries(progress, showSeries);
-  renderCareer(progress);
-  ensureRotate(progress);
-  el.note.textContent = noteFor(payload, progress);
-
-  previousWins = progress.wins;
-}
-
-function renderElo(progress, showElo) {
-  const elo = progress.player?.elo ?? null;
-  if (!showElo || elo === null) {
-    el.elo.hidden = true;
-    return;
-  }
-
-  const delta = progress.eloDelta;
-  el.elo.hidden = false;
-  el.elo.innerHTML = `elo <b>${elo}</b>`;
-  if (typeof delta === 'number' && delta !== 0) {
-    const sign = delta > 0 ? '+' : '−';
-    el.elo.innerHTML += `<span class="delta delta--${delta > 0 ? 'up' : 'down'}">${sign}${Math.abs(delta)}</span>`;
-  }
-}
-
-function renderPips(progress) {
-  const total = progress.goal;
-  while (el.pips.children.length > total) el.pips.lastElementChild.remove();
-  while (el.pips.children.length < total) {
-    const pip = document.createElement('span');
-    pip.className = 'pip';
-    el.pips.append(pip);
-  }
-
-  Array.from(el.pips.children).forEach((pip, index) => {
-    const filled = index < Math.min(progress.wins, total);
-    const wasFilled = pip.classList.contains('pip--filled');
-    pip.classList.toggle('pip--filled', filled);
-    if (filled && !wasFilled && previousWins !== null) {
-      pip.classList.remove('pip--fresh');
-      void pip.offsetWidth; // перезапуск анимации
-      pip.classList.add('pip--fresh');
-    }
-  });
-}
-
-function renderSeries(progress, showSeries) {
-  const series = progress.series ?? [];
-  if (!showSeries || series.length === 0) {
-    el.series.hidden = true;
-    return;
-  }
-
-  el.series.hidden = false;
-  const streakNote =
-    progress.streak > 1
-      ? `${progress.streakOutcome === 'win' ? 'winstreak' : 'losestreak'} ${progress.streak}`
-      : 'серия';
-
-  el.series.innerHTML =
-    `<span class="series__label">${streakNote}</span>` +
-    series
-      .slice(-12)
-      .map(
-        (outcome) =>
-          `<span class="series__item series__item--${outcome === 'win' ? 'win' : 'loss'}">${
-            outcome === 'win' ? 'W' : 'L'
-          }</span>`,
-      )
-      .join('');
-}
-
-function renderCareer(progress) {
-  const career = progress.career;
-  const nick = progress.player?.nickname || '';
+  const nick = params.get('title') || progress.player?.nickname || payload.streamer?.nickname || 'FACEIT';
+  el.nick.textContent = nick;
+  el.flag.textContent = flagEmoji(progress.player?.country);
   const level = progress.player?.level;
-  if (el.careerNick) {
-    el.careerNick.textContent = nick ? `· ${nick}` : '· FACEIT';
-  }
-  if (el.careerElo) {
-    const elo = progress.player?.elo;
-    const bits = [];
-    if (level) bits.push(`lvl ${level}`);
-    if (elo != null) bits.push(`elo ${elo}`);
-    el.careerElo.textContent = bits.join(' · ');
-    el.careerElo.hidden = bits.length === 0;
-  }
-  if (!el.careerGrid) return;
-  el.careerGrid.innerHTML = CAREER_FIELDS.map((field) => {
-    const raw = career ? career[field.key] : null;
-    return `<div class="career__cell"><b>${formatStat(raw, field)}</b><span>${field.label}</span></div>`;
-  }).join('');
-}
+  el.lvl.textContent = level ? `#${level}` : '';
+  el.seal.innerHTML = sealSvg(level || 1);
 
-function formatStat(value, field) {
-  if (value == null || value === '' || Number.isNaN(Number(value))) return '—';
-  const number = Number(value);
-  const shown = field.digits ? number.toFixed(field.digits) : String(Math.round(number));
-  return `${shown}${field.suffix || ''}`;
-}
+  el.winPill.innerHTML = `<b>${progress.wins}</b>`;
+  el.lossPill.innerHTML = `<b>${progress.losses}</b>`;
 
-function hasCareer(progress) {
-  const career = progress?.career;
-  if (!career) return false;
-  return CAREER_FIELDS.some((field) => career[field.key] != null);
-}
-
-function restartTick() {
-  if (!el.tick) return;
-  el.tick.hidden = !rotateMs;
-  el.widget.style.setProperty('--tick', `${Math.max(rotateMs, 1000)}ms`);
-  const bar = el.tick.querySelector('i');
-  if (!bar) return;
-  bar.style.animation = 'none';
-  void bar.offsetWidth;
-  bar.style.animation = '';
-}
-
-function ensureRotate(progress) {
-  const can = Boolean(rotateMs && hasCareer(progress));
-  if (el.pager) el.pager.hidden = !can;
-  if (el.tick) el.tick.hidden = !can;
-  if (!can) {
-    if (rotateTimer) {
-      clearInterval(rotateTimer);
-      rotateTimer = null;
+  if (showElo) {
+    el.eloNum.textContent = formatElo(progress.player?.elo);
+    const delta = progress.eloDelta;
+    el.eloToday.className = 'elo__today';
+    if (typeof delta === 'number' && delta !== 0) {
+      el.eloToday.classList.add(delta > 0 ? 'up' : 'down');
+      el.eloToday.textContent = `${delta > 0 ? '+' : '−'}${Math.abs(delta)} Today`;
+    } else {
+      el.eloToday.textContent = '0 Today';
     }
-    el.widget.dataset.screen = 'challenge';
-    return;
-  }
-  if (rotateTimer) return;
-  restartTick();
-  rotateTimer = setInterval(() => {
-    const next = el.widget.dataset.screen === 'career' ? 'challenge' : 'career';
-    el.widget.dataset.screen = next;
-    restartTick();
-  }, rotateMs);
-}
-
-function noteFor(payload, progress) {
-  if (payload.status === 'error' && payload.error) return shorten(payload.error.message);
-  if (payload.mode === 'demo') {
-    return deskSlug
-      ? 'сервер не видит этот ник — открой пульт и подключись'
-      : 'открой пульт, введи ник FACEIT';
   }
 
-  const last = progress.lastMatch;
-  if (!last) {
-    return progress.window.daily ? 'сегодня матчей пока нет' : 'матчей в окне испытания нет';
-  }
-
-  const parts = [last.outcome === 'win' ? 'победа' : 'поражение'];
-  if (last.map) parts.push(prettyMap(last.map));
-  if (last.score) parts.push(last.score);
-  parts.push(timeAgo(last.finishedAt || last.startedAt));
-  return parts.join(' · ');
+  renderSheet(progress, showGoal);
 }
 
-function prettyMap(map) {
-  return String(map).replace(/^de_/, '').replace(/^cs_/, '');
-}
-
-function timeAgo(timestampMs) {
-  const minutes = Math.max(0, Math.round((Date.now() - timestampMs) / 60000));
-  if (minutes < 1) return 'только что';
-  if (minutes < 60) return `${minutes} мин назад`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} ч назад`;
-  return `${Math.floor(hours / 24)} дн назад`;
-}
-
-function shorten(text, limit = 64) {
+function shorten(text, limit = 28) {
   const value = String(text ?? '');
   return value.length > limit ? `${value.slice(0, limit - 1)}…` : value;
 }
-
-// --- Транспорт: SSE, а polling — страховка, если поток оборвался ------------
 
 function connect() {
   const stream = new EventSource(apiUrl('/api/stream'));
@@ -310,11 +166,10 @@ function connect() {
     try {
       render(JSON.parse(event.data));
     } catch {
-      /* битый кадр игнорируем, придёт следующий */
+      /* битый кадр */
     }
   });
   stream.addEventListener('error', () => {
-    // Через туннель SSE часто рвётся — тогда живём на поллинге.
     if (Date.now() - lastPayloadAt > 8000) el.widget.dataset.state = 'stale';
     poll({ force: true });
   });
@@ -330,6 +185,8 @@ async function poll({ force = false } = {}) {
   }
 }
 
+applyTheme({});
+el.seal.innerHTML = sealSvg(1);
 connect();
 poll({ force: true });
 setInterval(() => poll(), 5000);

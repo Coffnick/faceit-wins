@@ -1,12 +1,15 @@
 :root {
   --accent: #ff5500;
-  --loss: #ff2d55;
-  --u: 1; /* 1 = дизайн 520×160; дальше считается из окна OBS */
+  --sync: #c44dff;
+  --win: #1f8a4d;
+  --win-deep: #12723a;
+  --loss: #8a2430;
+  --loss-deep: #661d1d;
+  --u: 1;
   --ink: #ffffff;
-  --ink-dim: rgba(255, 255, 255, 0.55);
-  --panel: rgba(9, 10, 14, 0.78);
-  --stroke: rgba(255, 255, 255, 0.1);
-  --font: "Inter", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --muted: #9aa0aa;
+  --panel-a: 0.9;
+  --font: "Inter", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
 }
 
 * {
@@ -18,26 +21,25 @@ html,
 body {
   width: 100%;
   height: 100%;
-  margin: 0 !important; /* OBS в Custom CSS пишет margin: 0 auto — из-за этого виджет уезжал в угол */
+  margin: 0 !important;
   padding: 0;
   overflow: hidden;
   background: transparent;
   font-family: var(--font);
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-rendering: geometricPrecision;
 }
 
 body {
-  display: block;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
 }
 
 .browser-note {
   display: none;
 }
 
-/* Обычная вкладка браузера: не растягивать виджет на весь монитор. */
 html.browser-tab,
 html.browser-tab body {
   width: 100%;
@@ -48,7 +50,6 @@ html.browser-tab body {
 }
 
 html.browser-tab body {
-  display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -57,15 +58,13 @@ html.browser-tab body {
 }
 
 html.browser-tab .widget {
-  width: min(960px, 100%);
-  height: 280px;
+  width: min(540px, 100%);
   flex: none;
 }
 
 html.browser-tab .browser-note {
   display: block;
-  margin: 0;
-  max-width: 960px;
+  max-width: 540px;
   color: rgba(255, 255, 255, 0.45);
   font: 13px/1.4 "Segoe UI", system-ui, sans-serif;
   text-align: center;
@@ -73,449 +72,222 @@ html.browser-tab .browser-note {
 
 html.browser-tab .browser-note b {
   color: #ffd9c2;
-  font-weight: 650;
 }
 
-/* Карточка = весь Browser Source. Шрифты считаются в реальных px (--u),
-   без transform: scale — его OBS мылит, когда растягивает источник. */
 .widget {
-  position: relative;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  align-content: stretch;
+  grid-template-rows: auto auto 1fr;
   gap: calc(8px * var(--u));
-  width: 100%;
-  height: 100%;
-  padding: calc(12px * var(--u)) calc(16px * var(--u)) calc(10px * var(--u));
-  border: 1px solid var(--stroke);
+  width: max-content;
+  min-width: calc(480px * var(--u));
+  max-width: 100%;
+  height: calc(168px * var(--u));
+  padding: calc(12px * var(--u)) calc(14px * var(--u)) calc(12px * var(--u));
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: calc(14px * var(--u));
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 55%),
-    var(--panel);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    linear-gradient(180deg, rgb(255 255 255 / 0.04), transparent 42%),
+    rgb(10 11 14 / var(--panel-a));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    0 calc(10px * var(--u)) calc(28px * var(--u)) rgb(0 0 0 / 0.35);
 }
 
-.widget__glow {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: radial-gradient(90% 120% at 0% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 58%);
-  opacity: 0.9;
-}
-
-.widget > *:not(.widget__glow) {
-  position: relative;
-  min-width: 0;
-}
-
-.screens {
-  position: relative;
-  min-height: 0;
-  height: 100%;
-}
-
-.screen {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  opacity: 0;
-  pointer-events: none;
-  overflow: hidden;
-  transition: opacity 420ms ease;
-}
-
-.screen--challenge {
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
-  align-content: stretch;
-  gap: calc(8px * var(--u));
-}
-
-.screen--career {
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: calc(8px * var(--u));
-}
-
-.widget[data-screen="challenge"] .screen--challenge,
-.widget:not([data-screen]) .screen--challenge {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.widget[data-screen="career"] .screen--career {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.pager {
+.top {
   display: flex;
-  justify-content: center;
-  gap: calc(6px * var(--u));
-  height: calc(8px * var(--u));
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(12px * var(--u));
 }
 
-.pager span {
-  width: calc(7px * var(--u));
-  height: calc(7px * var(--u));
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.22);
-}
-
-.tick {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: calc(2px * var(--u));
-  border-radius: 99px;
-  overflow: hidden;
-  background: rgba(255, 255, 255, 0.12);
-  pointer-events: none;
-  z-index: 2;
-}
-
-.tick i {
-  display: block;
-  height: 100%;
-  width: 100%;
-  background: var(--accent);
-  transform: scaleX(0);
-  transform-origin: left center;
-  animation: tick-fill var(--tick, 15s) linear forwards;
-}
-
-@keyframes tick-fill {
-  to {
-    transform: scaleX(1);
-  }
-}
-
-.widget[data-screen="challenge"] .pager [data-i="challenge"],
-.widget[data-screen="career"] .pager [data-i="career"] {
-  background: var(--accent);
-}
-
-.career {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  align-items: stretch;
-  gap: calc(8px * var(--u));
-  min-height: 0;
-  height: 100%;
-}
-
-.career__cell {
-  display: grid;
-  align-content: center;
-  justify-items: start;
-  gap: calc(4px * var(--u));
-  padding: calc(6px * var(--u)) calc(8px * var(--u));
-  border-radius: calc(10px * var(--u));
-  background: rgba(255, 255, 255, 0.04);
-  min-width: 0;
-}
-
-.career__cell b {
-  font-size: calc(26px * var(--u));
+.logo {
+  font-size: calc(15px * var(--u));
   font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 0.95;
-  font-variant-numeric: tabular-nums;
-}
-
-.career__cell span {
-  font-size: calc(10px * var(--u));
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink-dim);
-}
-
-/* --- Шапка ---------------------------------------------------------------- */
-
-.head {
-  display: flex;
-  align-items: center;
-  gap: calc(7px * var(--u));
-  min-height: calc(14px * var(--u));
-  font-size: calc(11px * var(--u));
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink-dim);
+  letter-spacing: 0.02em;
   line-height: 1;
 }
 
-.head__spacer {
-  flex: 1;
+.logo span {
+  color: var(--accent);
 }
 
-.head__dot {
-  width: calc(7px * var(--u));
-  height: calc(7px * var(--u));
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 calc(8px * var(--u)) var(--accent);
+.logo b {
+  color: var(--sync);
+  font-weight: 800;
 }
 
-.head__title {
-  color: var(--ink);
+.session {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: calc(5px * var(--u));
+}
+
+.session__label {
+  font-size: calc(9px * var(--u));
+  font-weight: 700;
   letter-spacing: 0.16em;
+  color: var(--muted);
 }
 
-.head__elo {
-  letter-spacing: 0.06em;
+.pills {
+  display: flex;
+  gap: calc(6px * var(--u));
+}
+
+.pill {
+  display: grid;
+  place-items: center;
+  min-width: calc(44px * var(--u));
+  height: calc(32px * var(--u));
+  padding: 0 calc(8px * var(--u));
+  border-radius: calc(6px * var(--u));
+  font-size: calc(13px * var(--u));
+  font-weight: 800;
+  color: #fff;
+}
+
+.pill b {
   font-variant-numeric: tabular-nums;
 }
 
-.head__elo b {
-  color: var(--ink);
-  font-weight: 700;
+.pill--win {
+  background: var(--win-deep);
 }
 
-.delta {
-  margin-left: calc(4px * var(--u));
-  font-weight: 700;
+.pill--loss {
+  background: var(--loss-deep);
 }
 
-.delta--up {
-  color: #4ade80;
-}
-
-.delta--down {
-  color: var(--loss);
-}
-
-/* --- Счётчик и статистика ------------------------------------------------- */
-
-.main {
+.who {
   display: flex;
-  align-items: flex-end;
-  gap: calc(18px * var(--u));
+  align-items: center;
+  gap: calc(6px * var(--u));
+  min-width: 0;
+  margin-top: calc(-2px * var(--u));
+}
+
+.flag {
+  font-size: calc(13px * var(--u));
+  line-height: 1;
+}
+
+.who__lvl {
+  font-size: calc(12px * var(--u));
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.who__nick {
+  font-size: calc(14px * var(--u));
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: calc(220px * var(--u));
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: calc(12px * var(--u));
+  align-items: stretch;
   min-height: 0;
 }
 
-.counter {
+.elo {
   display: flex;
-  align-items: baseline;
-  gap: calc(2px * var(--u));
-  font-variant-numeric: tabular-nums;
-  line-height: 0.88;
-}
-
-.counter__wins {
-  font-size: calc(48px * var(--u));
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  color: var(--ink);
-}
-
-.counter__slash,
-.counter__goal {
-  font-size: calc(22px * var(--u));
-  font-weight: 700;
-  color: var(--ink-dim);
-}
-
-.counter__slash {
-  margin: 0 calc(2px * var(--u));
-}
-
-.stats {
-  display: grid;
-  gap: calc(5px * var(--u));
-  padding-bottom: calc(3px * var(--u));
-  min-width: 0;
-}
-
-.stats__row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: calc(6px * var(--u));
-}
-
-.chip {
-  display: inline-flex;
   align-items: center;
-  gap: calc(3px * var(--u));
-  padding: calc(3px * var(--u)) calc(8px * var(--u));
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.07);
-  font-size: calc(11px * var(--u));
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  color: var(--ink-dim);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  gap: calc(10px * var(--u));
+  min-width: calc(168px * var(--u));
 }
 
-.chip b {
-  font-size: calc(13px * var(--u));
-  font-weight: 800;
-  color: var(--ink);
+.seal {
+  flex: none;
+  width: calc(52px * var(--u));
+  height: calc(52px * var(--u));
 }
 
-.chip--win b {
-  color: color-mix(in srgb, var(--accent) 70%, #ffffff);
-}
-
-.chip--loss b {
-  color: color-mix(in srgb, var(--loss) 75%, #ffffff);
-}
-
-.chip--rate {
-  background: transparent;
-  padding-left: calc(2px * var(--u));
-}
-
-.stats__note {
-  font-size: calc(11px * var(--u));
-  letter-spacing: 0.03em;
-  color: rgba(255, 255, 255, 0.42);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* --- Пипсы ---------------------------------------------------------------- */
-
-.pips {
-  display: flex;
-  gap: calc(4px * var(--u));
+.seal svg {
+  display: block;
   width: 100%;
+  height: 100%;
 }
 
-.pip {
-  flex: 1 1 0;
-  height: calc(8px * var(--u));
-  min-width: 4px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
-  transition: background 280ms ease, box-shadow 280ms ease;
-}
-
-.pip--filled {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 82%, #ffffff), var(--accent));
-  box-shadow: 0 0 calc(8px * var(--u)) color-mix(in srgb, var(--accent) 45%, transparent);
-}
-
-.pip--fresh {
-  animation: pip-in 420ms ease-out;
-}
-
-@keyframes pip-in {
-  from {
-    opacity: 0.2;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* --- Серия последних матчей ---------------------------------------------- */
-
-.series {
-  display: flex;
-  align-items: center;
-  gap: calc(4px * var(--u));
-  font-size: calc(10px * var(--u));
-  letter-spacing: 0.12em;
-  color: rgba(255, 255, 255, 0.35);
-  min-width: 0;
-  overflow: hidden;
-}
-
-.series__label {
-  margin-right: calc(2px * var(--u));
-  text-transform: uppercase;
-  flex: none;
-}
-
-.series__item {
-  display: grid;
-  place-items: center;
-  width: calc(15px * var(--u));
-  height: calc(15px * var(--u));
-  border-radius: calc(4px * var(--u));
-  font-size: calc(9px * var(--u));
+.elo__num {
+  font-size: calc(34px * var(--u));
   font-weight: 800;
-  letter-spacing: 0;
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.7);
-  flex: none;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
 }
 
-.series__item--win {
-  background: color-mix(in srgb, var(--accent) 78%, transparent);
-  color: #0b0b0d;
+.elo__today {
+  margin-top: calc(2px * var(--u));
+  font-size: calc(11px * var(--u));
+  font-weight: 650;
+  color: var(--muted);
 }
 
-.series__item--loss {
-  background: color-mix(in srgb, var(--loss) 70%, transparent);
-  color: #ffffff;
+.elo__today.up {
+  color: #3ade7a;
 }
 
-/* --- Состояния ------------------------------------------------------------ */
-
-.widget[data-state="loading"] .counter,
-.widget[data-state="loading"] .stats__row {
-  opacity: 0.35;
+.elo__today.down {
+  color: #ff6b7a;
 }
 
-.widget[data-state="error"] .head__dot {
-  background: var(--loss);
-  box-shadow: 0 0 calc(8px * var(--u)) var(--loss);
-  animation: blink 1.6s ease-in-out infinite;
+.sheet {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: center;
+  justify-content: space-around;
+  gap: calc(10px * var(--u));
+  min-width: 0;
+  padding: calc(8px * var(--u)) calc(12px * var(--u));
+  border-radius: calc(10px * var(--u));
+  background: rgb(0 0 0 / 0.35);
 }
 
-.widget[data-state="stale"] .head__dot {
-  background: #f5a524;
-  box-shadow: 0 0 calc(8px * var(--u)) #f5a524;
+.sheet .cell {
+  display: grid;
+  gap: calc(2px * var(--u));
+  justify-items: center;
 }
 
-.widget[data-state="error"] .stats__note {
-  color: color-mix(in srgb, var(--loss) 70%, #ffffff);
+.sheet span {
+  font-size: calc(10px * var(--u));
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  text-align: center;
 }
 
-@keyframes blink {
-  50% {
-    opacity: 0.25;
-  }
+.sheet b {
+  font-size: calc(18px * var(--u));
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.widget[data-done="true"] {
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+.widget[data-state="loading"] .elo,
+.widget[data-state="loading"] .sheet,
+.widget[data-state="loading"] .pills {
+  opacity: 0.38;
 }
 
-.widget[data-done="true"] .counter__wins {
-  color: color-mix(in srgb, var(--accent) 25%, #ffffff);
-}
-
-.widget[data-compact="true"] {
-  gap: calc(6px * var(--u));
-  padding: calc(10px * var(--u)) calc(14px * var(--u)) calc(10px * var(--u));
-}
-
-.widget[data-compact="true"] .screen--challenge {
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: calc(6px * var(--u));
-}
-
-.widget[data-compact="true"] .counter__wins {
-  font-size: calc(36px * var(--u));
-}
-
-.widget[data-compact="true"] .stats__note,
-.widget[data-compact="true"] .series {
+.widget[data-elo="false"] .elo {
   display: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition: none !important;
-  }
+.widget[data-elo="false"] .row {
+  grid-template-columns: 1fr;
+}
+
+.widget[data-goal="false"] .sheet {
+  justify-content: space-evenly;
 }

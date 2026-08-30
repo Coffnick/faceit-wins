@@ -19,8 +19,9 @@ const el = {
   scaleValue: document.getElementById('scaleValue'),
   compact: document.getElementById('compact'),
   showElo: document.getElementById('showElo'),
-  showSeries: document.getElementById('showSeries'),
-  rotate: document.getElementById('rotate'),
+  showGoal: document.getElementById('showGoal'),
+  alpha: document.getElementById('alpha'),
+  alphaVal: document.getElementById('alphaVal'),
   titleText: document.getElementById('titleText'),
   loggedIn: document.getElementById('loggedIn'),
   loggedOut: document.getElementById('loggedOut'),
@@ -71,10 +72,13 @@ function applyAppearance(url) {
   if (el.accent.value !== defaults.accent) url.searchParams.set('accent', el.accent.value);
   if (el.loss.value !== defaults.loss) url.searchParams.set('loss', el.loss.value);
   if (Number(el.scale.value) !== Number(defaults.scale)) url.searchParams.set('scale', el.scale.value);
-  if (el.compact.checked) url.searchParams.set('compact', '1');
+  if (el.compact?.checked) url.searchParams.set('compact', '1');
   if (!el.showElo.checked) url.searchParams.set('elo', '0');
-  if (!el.showSeries.checked) url.searchParams.set('series', '0');
-  if (el.rotate && !el.rotate.checked) url.searchParams.set('rotate', '0');
+  if (el.showGoal && !el.showGoal.checked) url.searchParams.set('goal', '0');
+  const alpha = Number(el.alpha?.value ?? 90);
+  if (Number.isFinite(alpha) && alpha !== 90) {
+    url.searchParams.set('alpha', String(Math.max(0, Math.min(100, Math.round(alpha)))));
+  }
   const title = el.titleText.value.trim();
   if (title && title !== defaults.title) url.searchParams.set('title', title);
   if (desk?.slug) url.searchParams.set('u', desk.slug);
@@ -86,9 +90,7 @@ function buildOverlayUrl() {
 }
 
 function previewUrl() {
-  const url = applyAppearance(new URL('/overlay.html', location.origin));
-  if (el.rotate?.checked) url.searchParams.set('rotate', '6');
-  return url;
+  return applyAppearance(new URL('/overlay.html', location.origin));
 }
 
 function progressUrl() {
@@ -103,12 +105,25 @@ function streamUrl() {
   return url.toString();
 }
 
+let previewReload = null;
+
 function syncPreview() {
   const obs = buildOverlayUrl();
-  const preview = previewUrl();
+  const preview = previewUrl().toString();
   el.overlayUrl.textContent = obs.toString();
-  el.scaleValue.textContent = Number(el.scale.value).toFixed(2).replace(/0$/, '');
-  if (el.preview.src !== preview.toString()) el.preview.src = preview.toString();
+  if (el.scaleValue) el.scaleValue.textContent = Number(el.scale.value).toFixed(2).replace(/0$/, '');
+  if (el.alphaVal) el.alphaVal.textContent = `${Math.round(Number(el.alpha?.value ?? 90))}%`;
+  if (el.preview.dataset.src !== preview) {
+    el.preview.dataset.src = preview;
+    clearTimeout(previewReload);
+    previewReload = setTimeout(() => {
+      try {
+        el.preview.contentWindow.location.replace(preview);
+      } catch {
+        el.preview.src = preview;
+      }
+    }, 200);
+  }
   renderTunnel(settings || {});
 }
 
@@ -221,7 +236,7 @@ function applyDefaults(theme) {
   el.scale.value = String(defaults.scale);
   el.titleText.value = defaults.title;
   el.showElo.checked = theme.showElo !== false;
-  el.showSeries.checked = theme.showLossPips !== false;
+  if (el.showGoal) el.showGoal.checked = true;
   syncPreview();
 }
 
@@ -393,7 +408,7 @@ el.challengeForm.addEventListener('submit', async (event) => {
   }
 });
 
-for (const input of [el.accent, el.loss, el.scale, el.compact, el.showElo, el.showSeries, el.rotate, el.titleText]) {
+for (const input of [el.accent, el.loss, el.scale, el.alpha, el.compact, el.showElo, el.showGoal, el.titleText]) {
   input?.addEventListener('input', syncPreview);
 }
 
