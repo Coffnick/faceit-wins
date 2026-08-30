@@ -81,12 +81,12 @@ html.browser-tab .browser-note b {
 .widget {
   position: relative;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-rows: minmax(0, 1fr) auto;
   align-content: stretch;
   gap: calc(8px * var(--u));
   width: 100%;
   height: 100%;
-  padding: calc(12px * var(--u)) calc(16px * var(--u)) calc(14px * var(--u));
+  padding: calc(12px * var(--u)) calc(16px * var(--u)) calc(10px * var(--u));
   border: 1px solid var(--stroke);
   border-radius: calc(14px * var(--u));
   background:
@@ -107,6 +107,128 @@ html.browser-tab .browser-note b {
 .widget > *:not(.widget__glow) {
   position: relative;
   min-width: 0;
+}
+
+.screens {
+  position: relative;
+  min-height: 0;
+  height: 100%;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+  transition: opacity 420ms ease;
+}
+
+.screen--challenge {
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  align-content: stretch;
+  gap: calc(8px * var(--u));
+}
+
+.screen--career {
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: calc(8px * var(--u));
+}
+
+.widget[data-screen="challenge"] .screen--challenge,
+.widget:not([data-screen]) .screen--challenge {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.widget[data-screen="career"] .screen--career {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.pager {
+  display: flex;
+  justify-content: center;
+  gap: calc(6px * var(--u));
+  height: calc(8px * var(--u));
+}
+
+.pager span {
+  width: calc(7px * var(--u));
+  height: calc(7px * var(--u));
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.tick {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(2px * var(--u));
+  border-radius: 99px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.tick i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation: tick-fill var(--tick, 15s) linear forwards;
+}
+
+@keyframes tick-fill {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.widget[data-screen="challenge"] .pager [data-i="challenge"],
+.widget[data-screen="career"] .pager [data-i="career"] {
+  background: var(--accent);
+}
+
+.career {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: stretch;
+  gap: calc(8px * var(--u));
+  min-height: 0;
+  height: 100%;
+}
+
+.career__cell {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: calc(4px * var(--u));
+  padding: calc(6px * var(--u)) calc(8px * var(--u));
+  border-radius: calc(10px * var(--u));
+  background: rgba(255, 255, 255, 0.04);
+  min-width: 0;
+}
+
+.career__cell b {
+  font-size: calc(26px * var(--u));
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+}
+
+.career__cell span {
+  font-size: calc(10px * var(--u));
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
 }
 
 /* --- Шапка ---------------------------------------------------------------- */
@@ -372,8 +494,12 @@ html.browser-tab .browser-note b {
 
 .widget[data-compact="true"] {
   gap: calc(6px * var(--u));
-  padding: calc(10px * var(--u)) calc(14px * var(--u)) calc(12px * var(--u));
+  padding: calc(10px * var(--u)) calc(14px * var(--u)) calc(10px * var(--u));
+}
+
+.widget[data-compact="true"] .screen--challenge {
   grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: calc(6px * var(--u));
 }
 
 .widget[data-compact="true"] .counter__wins {

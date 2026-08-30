@@ -79,8 +79,8 @@
         </div>
         <p class="hint" id="tunnelStatus" hidden></p>
         <p class="hint" id="obsHint">
-          Стример копирует URL в OBS. Публичная ссылка — тот же пульт, что и
-          локально (Cloudflare, без заглушки ngrok). В OBS: <b>960×280</b>.
+          Стример копирует URL в OBS. Оверлей сам чередует win/loss и стату FACEIT
+          каждые 15 сек. В OBS: <b>960×280</b>. Выключить: <code>?rotate=0</code>.
         </p>
       </section>
 
@@ -114,6 +114,10 @@
           <label class="control control--check">
             <input type="checkbox" id="showSeries" checked />
             <span>Серия W/L</span>
+          </label>
+          <label class="control control--check">
+            <input type="checkbox" id="rotate" checked />
+            <span>Кадры каждые 15 сек</span>
           </label>
           <label class="control control--wide">
             <span>Заголовок</span>

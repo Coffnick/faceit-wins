@@ -29,6 +29,8 @@ if (config.FACEIT_API_KEY && store.credentials().apiKey !== config.FACEIT_API_KE
 const desks = new Map();
 const playerCache = new Map();
 const matchDetailsCache = new Map();
+const statsCache = new Map();
+const STATS_TTL_MS = 90_000;
 const eloAtWindowStart = new Map();
 const sseClients = new Set();
 let refreshTimer = null;
@@ -177,6 +179,7 @@ async function refresh() {
     return;
   }
 
+  await refreshDesk('_demo', null, null);
   for (const row of streamers) {
     await refreshDesk(row.slug, row, client);
   }
@@ -189,7 +192,7 @@ async function refreshDesk(slug, row, client) {
 
   try {
     const window = resolveWindow(rt, nowMs);
-    const { player, matches } =
+    const { player, matches, career: bundledCareer } =
       client && row ? await fetchLive(row, client, window) : demoData(rt, window, nowMs);
 
     const progress = summarize({ matches, config: rt, window, player, nowMs });
@@ -197,6 +200,9 @@ async function refreshDesk(slug, row, client) {
     progress.title = rt.TITLE;
     progress.slug = slug;
     progress.eloDelta = trackElo(`${slug}:${window.startMs}`, player?.elo ?? null);
+    progress.career =
+      bundledCareer ||
+      (client && player?.id ? await playerCareer(client, player.id, row.game) : null);
 
     desk.progress = progress;
     desk.mode = progress.mode;
@@ -255,7 +261,23 @@ async function fetchLive(row, client, window) {
   const fromSec = Math.floor(window.startMs / 1000);
   const toSec = Math.floor((window.endMs ?? Date.now()) / 1000) + 60;
   const matches = await client.getMatchHistory(player.id, row.game, fromSec, toSec);
-  return { player, matches };
+  const career = await playerCareer(client, player.id, row.game);
+  return { player, matches, career };
+}
+
+async function playerCareer(client, playerId, game) {
+  const key = `${playerId}::${game}`;
+  const hit = statsCache.get(key);
+  if (hit && Date.now() - hit.at < STATS_TTL_MS) return hit.value;
+  try {
+    const value = await client.getPlayerStats(playerId, game);
+    statsCache.set(key, { at: Date.now(), value });
+    if (statsCache.size > 80) statsCache.delete(statsCache.keys().next().value);
+    return value;
+  } catch (error) {
+    console.error(`[faceit stats] ${error.message}`);
+    return hit?.value ?? null;
+  }
 }
 
 async function matchDetails(match) {

@@ -20,6 +20,7 @@ const el = {
   compact: document.getElementById('compact'),
   showElo: document.getElementById('showElo'),
   showSeries: document.getElementById('showSeries'),
+  rotate: document.getElementById('rotate'),
   titleText: document.getElementById('titleText'),
   loggedIn: document.getElementById('loggedIn'),
   loggedOut: document.getElementById('loggedOut'),
@@ -73,6 +74,7 @@ function applyAppearance(url) {
   if (el.compact.checked) url.searchParams.set('compact', '1');
   if (!el.showElo.checked) url.searchParams.set('elo', '0');
   if (!el.showSeries.checked) url.searchParams.set('series', '0');
+  if (el.rotate && !el.rotate.checked) url.searchParams.set('rotate', '0');
   const title = el.titleText.value.trim();
   if (title && title !== defaults.title) url.searchParams.set('title', title);
   if (desk?.slug) url.searchParams.set('u', desk.slug);
@@ -84,7 +86,9 @@ function buildOverlayUrl() {
 }
 
 function previewUrl() {
-  return applyAppearance(new URL('/overlay.html', location.origin));
+  const url = applyAppearance(new URL('/overlay.html', location.origin));
+  if (el.rotate?.checked) url.searchParams.set('rotate', '6');
+  return url;
 }
 
 function progressUrl() {
@@ -389,8 +393,8 @@ el.challengeForm.addEventListener('submit', async (event) => {
   }
 });
 
-for (const input of [el.accent, el.loss, el.scale, el.compact, el.showElo, el.showSeries, el.titleText]) {
-  input.addEventListener('input', syncPreview);
+for (const input of [el.accent, el.loss, el.scale, el.compact, el.showElo, el.showSeries, el.rotate, el.titleText]) {
+  input?.addEventListener('input', syncPreview);
 }
 
 fetch('/api/settings')

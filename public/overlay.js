@@ -2,7 +2,8 @@
 
 // Оверлей ничего не знает про API-ключ: он только слушает локальный сервер.
 // Внешний вид можно править прямо в URL Browser Source, без перезапуска сервера:
-//   /overlay.html?scale=1.2&accent=%2300e5ff&title=DAILY%20GRIND&compact=1&elo=0
+//   /overlay.html?scale=1.2&accent=%2300e5ff&title=DAILY%20GRIND&compact=1&elo=0&rotate=15
+//   rotate=0 — только кадр испытания; по умолчанию 15 сек чередуется со статой FACEIT.
 
 const params = new URLSearchParams(location.search);
 const deskSlug = params.get('u') || params.get('slug') || '';
@@ -28,6 +29,11 @@ const el = {
   pips: document.getElementById('pips'),
   series: document.getElementById('series'),
   browserNote: document.getElementById('browserNote'),
+  careerGrid: document.getElementById('careerGrid'),
+  careerNick: document.getElementById('careerNick'),
+  careerElo: document.getElementById('careerElo'),
+  pager: document.getElementById('pager'),
+  tick: document.getElementById('tick'),
 };
 
 let previousWins = null;
@@ -36,6 +42,17 @@ let userScale = 1;
 
 const BASE_W = 520;
 const BASE_H = 160;
+const CAREER_FIELDS = [
+  { key: 'kd', label: 'K/D', digits: 2 },
+  { key: 'winrate', label: 'WR', suffix: '%' },
+  { key: 'adr', label: 'ADR' },
+  { key: 'hs', label: 'HS', suffix: '%' },
+  { key: 'matches', label: 'матчи' },
+];
+
+const rotateSec = params.has('rotate') ? Number(params.get('rotate')) : 15;
+const rotateMs = Number.isFinite(rotateSec) && rotateSec > 0 ? rotateSec * 1000 : 0;
+let rotateTimer = null;
 
 function overrideFlag(name, fallback) {
   if (!params.has(name)) return fallback;
@@ -110,6 +127,8 @@ function render(payload) {
   renderElo(progress, showElo);
   renderPips(progress);
   renderSeries(progress, showSeries);
+  renderCareer(progress);
+  ensureRotate(progress);
   el.note.textContent = noteFor(payload, progress);
 
   previousWins = progress.wins;
@@ -176,6 +195,73 @@ function renderSeries(progress, showSeries) {
           }</span>`,
       )
       .join('');
+}
+
+function renderCareer(progress) {
+  const career = progress.career;
+  const nick = progress.player?.nickname || '';
+  const level = progress.player?.level;
+  if (el.careerNick) {
+    el.careerNick.textContent = nick ? `· ${nick}` : '· FACEIT';
+  }
+  if (el.careerElo) {
+    const elo = progress.player?.elo;
+    const bits = [];
+    if (level) bits.push(`lvl ${level}`);
+    if (elo != null) bits.push(`elo ${elo}`);
+    el.careerElo.textContent = bits.join(' · ');
+    el.careerElo.hidden = bits.length === 0;
+  }
+  if (!el.careerGrid) return;
+  el.careerGrid.innerHTML = CAREER_FIELDS.map((field) => {
+    const raw = career ? career[field.key] : null;
+    return `<div class="career__cell"><b>${formatStat(raw, field)}</b><span>${field.label}</span></div>`;
+  }).join('');
+}
+
+function formatStat(value, field) {
+  if (value == null || value === '' || Number.isNaN(Number(value))) return '—';
+  const number = Number(value);
+  const shown = field.digits ? number.toFixed(field.digits) : String(Math.round(number));
+  return `${shown}${field.suffix || ''}`;
+}
+
+function hasCareer(progress) {
+  const career = progress?.career;
+  if (!career) return false;
+  return CAREER_FIELDS.some((field) => career[field.key] != null);
+}
+
+function restartTick() {
+  if (!el.tick) return;
+  el.tick.hidden = !rotateMs;
+  el.widget.style.setProperty('--tick', `${Math.max(rotateMs, 1000)}ms`);
+  const bar = el.tick.querySelector('i');
+  if (!bar) return;
+  bar.style.animation = 'none';
+  void bar.offsetWidth;
+  bar.style.animation = '';
+}
+
+function ensureRotate(progress) {
+  const can = Boolean(rotateMs && hasCareer(progress));
+  if (el.pager) el.pager.hidden = !can;
+  if (el.tick) el.tick.hidden = !can;
+  if (!can) {
+    if (rotateTimer) {
+      clearInterval(rotateTimer);
+      rotateTimer = null;
+    }
+    el.widget.dataset.screen = 'challenge';
+    return;
+  }
+  if (rotateTimer) return;
+  restartTick();
+  rotateTimer = setInterval(() => {
+    const next = el.widget.dataset.screen === 'career' ? 'challenge' : 'career';
+    el.widget.dataset.screen = next;
+    restartTick();
+  }, rotateMs);
 }
 
 function noteFor(payload, progress) {

@@ -64,9 +64,22 @@ function demoPlayer(config, matches = []) {
   };
 }
 
-function demoData(config, window, nowMs = Date.now()) {
-  const matches = demoMatches(window, nowMs);
-  return { player: demoPlayer(config, matches), matches };
+function demoCareer() {
+  return {
+    kd: 1.18,
+    kr: 0.79,
+    winrate: 61,
+    adr: 81,
+    hs: 47,
+    matches: 842,
+    wins: 514,
+    streak: 2,
+  };
 }
 
-module.exports = { demoData, demoMatches, demoPlayer };
+function demoData(config, window, nowMs = Date.now()) {
+  const matches = demoMatches(window, nowMs);
+  return { player: demoPlayer(config, matches), matches, career: demoCareer() };
+}
+
+module.exports = { demoData, demoMatches, demoPlayer, demoCareer };

@@ -24,37 +24,57 @@
     <p class="browser-note" id="browserNote" hidden>
       Виджет для OBS · в источнике поставь <b>960×280</b>, не растягивай красной рамкой
     </p>
-    <div class="widget" id="widget" data-state="loading">
+    <div class="widget" id="widget" data-state="loading" data-screen="challenge">
       <div class="widget__glow" aria-hidden="true"></div>
 
-      <header class="head">
-        <span class="head__dot" id="dot" title=""></span>
-        <span class="head__title" id="title">CHALLENGE</span>
-        <span class="head__goal" id="goalLabel"></span>
-        <span class="head__spacer"></span>
-        <span class="head__elo" id="elo" hidden></span>
-      </header>
+      <div class="screens">
+        <section class="screen screen--challenge" aria-label="испытание">
+          <header class="head">
+            <span class="head__dot" id="dot" title=""></span>
+            <span class="head__title" id="title">CHALLENGE</span>
+            <span class="head__goal" id="goalLabel"></span>
+            <span class="head__spacer"></span>
+            <span class="head__elo" id="elo" hidden></span>
+          </header>
 
-      <div class="main">
-        <div class="counter">
-          <span class="counter__wins" id="wins">0</span>
-          <span class="counter__slash">/</span>
-          <span class="counter__goal" id="goal">0</span>
-        </div>
+          <div class="main">
+            <div class="counter">
+              <span class="counter__wins" id="wins">0</span>
+              <span class="counter__slash">/</span>
+              <span class="counter__goal" id="goal">0</span>
+            </div>
 
-        <div class="stats">
-          <div class="stats__row">
-            <span class="chip chip--win"><b id="winCount">0</b>W</span>
-            <span class="chip chip--loss"><b id="lossCount">0</b>L</span>
-            <span class="chip chip--rate" id="winrate">—</span>
+            <div class="stats">
+              <div class="stats__row">
+                <span class="chip chip--win"><b id="winCount">0</b>W</span>
+                <span class="chip chip--loss"><b id="lossCount">0</b>L</span>
+                <span class="chip chip--rate" id="winrate">—</span>
+              </div>
+              <div class="stats__note" id="note">подключаюсь…</div>
+            </div>
           </div>
-          <div class="stats__note" id="note">подключаюсь…</div>
-        </div>
+
+          <div class="pips" id="pips" role="img" aria-label="прогресс испытания"></div>
+          <div class="series" id="series" hidden></div>
+        </section>
+
+        <section class="screen screen--career" aria-label="статистика FACEIT">
+          <header class="head">
+            <span class="head__dot"></span>
+            <span class="head__title">STATS</span>
+            <span class="head__goal" id="careerNick"></span>
+            <span class="head__spacer"></span>
+            <span class="head__elo" id="careerElo"></span>
+          </header>
+          <div class="career" id="careerGrid"></div>
+        </section>
       </div>
 
-      <div class="pips" id="pips" role="img" aria-label="прогресс испытания"></div>
-
-      <div class="series" id="series" hidden></div>
+      <div class="tick" id="tick" hidden><i></i></div>
+      <div class="pager" id="pager" hidden>
+        <span data-i="challenge"></span>
+        <span data-i="career"></span>
+      </div>
     </div>
 
     <script src="/overlay.js"></script>

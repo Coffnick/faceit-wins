@@ -109,6 +109,12 @@ class FaceitClient {
       score: round.round_stats?.Score ?? null,
     };
   }
+
+  /** Lifetime-стата для кадра «STATS»: K/D, WR, ADR, HS. */
+  async getPlayerStats(playerId, game) {
+    const raw = await this.request(`/players/${playerId}/stats/${game}`);
+    return mapLifetime(raw?.lifetime || {});
+  }
 }
 
 function normalizeMatch(item, playerId) {
@@ -154,6 +160,31 @@ function toMillis(value) {
   return seconds > 1e12 ? seconds : seconds * 1000; // API иногда отдаёт мс
 }
 
+function asNumber(value) {
+  if (value == null || value === '') return null;
+  const number = Number(String(value).replace(',', '.'));
+  return Number.isFinite(number) ? number : null;
+}
+
+/** FACEIT путает «K/D Ratio» (сумма) и «Average K/D Ratio» — берём среднее. */
+function mapLifetime(lifetime) {
+  const avgKd = asNumber(lifetime['Average K/D Ratio']);
+  const rawKd = asNumber(lifetime['K/D Ratio']);
+  const kd = avgKd ?? (rawKd != null && rawKd < 20 ? rawKd : null);
+  const kr = asNumber(lifetime['Average K/R Ratio'] ?? lifetime['K/R Ratio']);
+
+  return {
+    kd,
+    kr,
+    winrate: asNumber(lifetime['Win Rate %'] ?? lifetime['Win Rate']),
+    adr: asNumber(lifetime['ADR'] ?? lifetime['Average Damage']),
+    hs: asNumber(lifetime['Average Headshots %'] ?? lifetime['Average Headshots']),
+    matches: asNumber(lifetime.Matches ?? lifetime['Total Matches']),
+    wins: asNumber(lifetime.Wins),
+    streak: asNumber(lifetime['Current Win Streak']),
+  };
+}
+
 function mapPlayer(player, game) {
   const gameStats = player.games?.[game] ?? null;
   return {
@@ -187,4 +218,4 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-module.exports = { FaceitClient, FaceitError, normalizeMatch };
+module.exports = { FaceitClient, FaceitError, normalizeMatch, mapLifetime };
